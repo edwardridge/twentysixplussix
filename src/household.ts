@@ -1,5 +1,4 @@
 import type { Answers } from './answers.ts'
-import { copy } from './copy.ts'
 import type { Household } from './tax/types.ts'
 
 /** Reads "28000", "28,000" or "£28,000.50". Returns null for anything else. */
@@ -8,28 +7,29 @@ export function parsePounds(text: string): number | null {
   return /^\d{1,8}(\.\d{1,2})?$/.test(cleaned) ? Number(cleaned) : null
 }
 
-export type Errors = Partial<Record<'household' | 'married' | 'pay' | 'partnerPay', string>>
+export type Step = 'who' | 'married' | 'pay' | 'partner-pay'
 
-export function readHousehold(
-  a: Answers,
-): { household: Household; errors?: never } | { household?: never; errors: Errors } {
-  const text = copy.questions
-  const errors: Errors = {}
-  const pay = parsePounds(a.pay)
-  const partnerPay = parsePounds(a.partnerPay)
+export const stepsFor = (a: Answers): Step[] =>
+  a.household === 'couple' ? ['who', 'married', 'pay', 'partner-pay'] : ['who', 'pay']
 
-  if (!a.household) errors.household = text.errorHousehold
-  if (!pay) errors.pay = text.errorPay
-  if (a.household === 'couple') {
-    if (!a.married) errors.married = text.errorMarried
-    if (partnerPay === null) errors.partnerPay = text.errorPartnerPay
+export function isAnswered(step: Step, a: Answers): boolean {
+  switch (step) {
+    case 'who':
+      return a.household !== ''
+    case 'married':
+      return a.married !== ''
+    case 'pay':
+      return (parsePounds(a.pay) ?? 0) > 0
+    case 'partner-pay':
+      return parsePounds(a.partnerPay) !== null
   }
-  if (Object.keys(errors).length > 0) return { errors }
+}
 
-  return {
-    household:
-      a.household === 'couple'
-        ? { kind: 'couple', married: a.married === 'yes', pay: pay!, partnerPay: partnerPay! }
-        : { kind: 'single', pay: pay! },
-  }
+/** Returns null until every question has a usable answer. */
+export function readHousehold(a: Answers): Household | null {
+  if (!stepsFor(a).every((step) => isAnswered(step, a))) return null
+  const pay = parsePounds(a.pay)!
+  return a.household === 'couple'
+    ? { kind: 'couple', married: a.married === 'yes', pay, partnerPay: parsePounds(a.partnerPay)! }
+    : { kind: 'single', pay }
 }

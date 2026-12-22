@@ -5,7 +5,7 @@ import { copy } from '../copy.ts'
 import { PageTitle } from '../PageTitle.tsx'
 
 // Add new topics here. `path` is the topic's first question page.
-const topics = [{ id: 'tax', label: copy.topics.tax, hint: copy.topics.taxHint, path: '/tax' }]
+const topics = [{ id: 'tax', label: copy.topics.tax, hint: copy.topics.taxHint, path: '/tax/who' }]
 
 export function Topics() {
   const { answers, update } = useAnswers()
@@ -27,7 +27,7 @@ export function Topics() {
 
   return (
     <form onSubmit={submit} noValidate>
-      <Link to="/">{copy.back}</Link>
+      <Link className="back" to="/">{copy.back}</Link>
       <PageTitle>{copy.topics.title}</PageTitle>
       {error && (
         <p className="error" role="alert">

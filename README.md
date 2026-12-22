@@ -20,12 +20,13 @@ npm run copy       # print all site text, to read through or paste into Pangram
 - `src/tax/uk.ts` and `src/tax/ireland.ts`: rates and rules
 - `src/tax/compare.ts`: the comparison and the exchange rate
 - `src/pages/Topics.tsx`: the topic list
+- `src/pages/Questions.tsx`: the questions, one per page
 
 Rates cover UK tax year 2026/27 and Irish tax year 2027. When you update them, update the tests, `copy.ts` and the source links too.
 
 ## Rules for the site
 
-- Don't take a side. No party or flag colours, and no "better" or "worse" styling on results.
+- Don't take a side. The colours come from heather and gorse, which grow on both sides of the border. Don't use green, orange, red or blue, and don't use "better" or "worse" styling on results.
 - Say "Northern Ireland", "Republic of Ireland" and "a united Ireland".
 - Keep sentences short. Only explain what people need.
 - Don't store or send answers. `public/_headers` stops the page making network requests with them. If that ever changes, change the privacy text first.

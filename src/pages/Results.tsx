@@ -20,13 +20,15 @@ const eur = money('EUR')
 
 export function Results() {
   const { answers } = useAnswers()
-  const { household } = readHousehold(answers)
+  const household = readHousehold(answers)
   // Answers aren't kept, so a refresh here has nothing to show.
   if (!household) return <Navigate to="/" replace />
 
   const { headline, uk, ie, payGbp, payEur } = compare(household)
   const couple = household.kind === 'couple'
   const amount = gbp(Math.abs(headline.difference))
+  const monthly = Math.round(Math.abs(headline.difference) / 12 / 5) * 5
+  const longest = Math.max(headline.now, headline.united)
   const title =
     headline.difference > 0
       ? (couple ? text.moreCouple : text.more)(amount)
@@ -38,18 +40,14 @@ export function Results() {
 
   return (
     <>
-      <Link to="/tax">{text.change}</Link>
+      <Link className="back" to="/tax/who">{text.change}</Link>
       <PageTitle>{title}</PageTitle>
-      <dl className="figures">
-        <div>
-          <dt>{text.now}</dt>
-          <dd>{gbp(headline.now)}</dd>
-        </div>
-        <div>
-          <dt>{text.united}</dt>
-          <dd>{gbp(headline.united)}</dd>
-        </div>
-      </dl>
+      {monthly > 0 && <p className="intro">{text.monthly(gbp(monthly))}</p>}
+      <figure className="bars">
+        <figcaption>{couple ? text.chartCouple : text.chart}</figcaption>
+        <Bar label={text.now} amount={headline.now} longest={longest} />
+        <Bar label={text.united} amount={headline.united} longest={longest} />
+      </figure>
       <p>{text.limits}</p>
 
       <details>
@@ -100,8 +98,20 @@ export function Results() {
         </ul>
       </details>
 
-      <p className="after">{copy.home.guide}</p>
+      <p className="footnote">{copy.home.guide}</p>
     </>
+  )
+}
+
+function Bar({ label, amount, longest }: { label: string; amount: number; longest: number }) {
+  return (
+    <div className="bar">
+      <span>{label}</span>
+      <strong>{gbp(amount)}</strong>
+      <div className="track" aria-hidden="true">
+        <div style={{ width: `${longest ? (amount / longest) * 100 : 0}%` }} />
+      </div>
+    </div>
   )
 }
 

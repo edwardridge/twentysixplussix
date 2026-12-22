@@ -1,156 +1,180 @@
-import { useState, type SubmitEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { useAnswers } from '../answers.ts'
+import { useState, type ReactNode, type SubmitEvent } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { useAnswers, type Answers } from '../answers.ts'
 import { copy } from '../copy.ts'
-import { readHousehold, type Errors } from '../household.ts'
+import { isAnswered, stepsFor, type Step } from '../household.ts'
 import { PageTitle } from '../PageTitle.tsx'
 
 const text = copy.questions
 
+/** One question per page. Each step has its own address, so the browser's back button works. */
 export function Questions() {
   const { answers, update } = useAnswers()
   const navigate = useNavigate()
-  const [errors, setErrors] = useState<Errors>({})
+  const steps = stepsFor(answers)
+  const step = useParams().step as Step
+  const index = steps.indexOf(step)
 
-  /** Saves an answer and clears the error beside it. */
-  function change(name: keyof Errors, value: string) {
-    update({ [name]: value })
-    setErrors((current) => ({ ...current, [name]: undefined }))
+  // Sends people back if they land here without the earlier answers, such as after a refresh.
+  if (index < 0 || !steps.slice(0, index).every((earlier) => isAnswered(earlier, answers))) {
+    return <Navigate to="/tax/who" replace />
   }
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const result = readHousehold(answers)
-    if (!result.errors) return navigate('/tax/result')
-    setErrors(result.errors)
-    // Go to the first problem in page order.
-    const names = ['household', 'married', 'pay', 'partnerPay'] as const
-    const first = names.find((name) => result.errors[name])
-    event.currentTarget.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus()
+  function answer(changes: Partial<Answers>) {
+    update(changes)
+    // The new answer can change which questions come next.
+    const next = stepsFor({ ...answers, ...changes })[index + 1]
+    navigate(next ? `/tax/${next}` : '/tax/result')
   }
 
-  return (
-    <form onSubmit={submit} noValidate autoComplete="off">
-      <Link to="/topics">{copy.back}</Link>
-      <PageTitle>{text.title}</PageTitle>
-      <p>{text.covers}</p>
-
-      <Choice
-        name="household"
-        question={text.household}
-        options={[
-          ['single', text.single],
-          ['couple', text.couple],
-        ]}
-        value={answers.household}
-        onChange={(value) => change('household', value)}
-        error={errors.household}
-      />
-      {answers.household === 'couple' && (
-        <Choice
-          name="married"
-          question={text.married}
-          hint={text.marriedHint}
-          options={[
-            ['yes', text.yes],
-            ['no', text.no],
-          ]}
-          value={answers.married}
-          onChange={(value) => change('married', value)}
-          error={errors.married}
-        />
-      )}
-      <Pounds
-        name="pay"
-        label={text.pay}
-        value={answers.pay}
-        onChange={(value) => change('pay', value)}
-        error={errors.pay}
-      />
-      {answers.household === 'couple' && (
-        <Pounds
-          name="partnerPay"
-          label={text.partnerPay}
-          hint={text.partnerPayHint}
-          value={answers.partnerPay}
-          onChange={(value) => change('partnerPay', value)}
-          error={errors.partnerPay}
-        />
-      )}
-      <button className="button">{text.submit}</button>
-    </form>
-  )
-}
-
-type FieldProps<T> = {
-  name: string
-  hint?: string
-  error?: string
-  value: T | ''
-  onChange: (value: T) => void
-}
-
-const describedBy = (name: string, hint?: string, error?: string) =>
-  [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ') || undefined
-
-function Notes({ name, hint, error }: { name: string; hint?: string; error?: string }) {
   return (
     <>
-      {hint && <small id={`${name}-hint`}>{hint}</small>}
-      {error && (
-        <span className="error" id={`${name}-error`}>
-          {error}
-        </span>
+      <Link className="back" to={index === 0 ? '/topics' : `/tax/${steps[index - 1]}`}>
+        {copy.back}
+      </Link>
+      {/* The total isn't known until the first question is answered. */}
+      {index > 0 && <p className="step">{text.step(index + 1, steps.length)}</p>}
+
+      {step === 'who' && (
+        <>
+          <PageTitle>{text.household}</PageTitle>
+          <div className="tiles">
+            <Tile
+              label={text.single}
+              selected={answers.household === 'single'}
+              onClick={() => answer({ household: 'single' })}
+            >
+              <Person x={32} />
+            </Tile>
+            <Tile
+              label={text.couple}
+              selected={answers.household === 'couple'}
+              onClick={() => answer({ household: 'couple' })}
+            >
+              <Person x={20} />
+              <Person x={44} second />
+            </Tile>
+          </div>
+          <p className="footnote">{text.covers}</p>
+        </>
+      )}
+      {step === 'married' && (
+        <>
+          <PageTitle>{text.married}</PageTitle>
+          <p>{text.marriedHint}</p>
+          <div className="tiles">
+            <Tile
+              label={text.yes}
+              selected={answers.married === 'yes'}
+              onClick={() => answer({ married: 'yes' })}
+            />
+            <Tile
+              label={text.no}
+              selected={answers.married === 'no'}
+              onClick={() => answer({ married: 'no' })}
+            />
+          </div>
+        </>
+      )}
+      {step === 'pay' && (
+        <Pounds
+          key="pay"
+          question={text.pay}
+          error={text.errorPay}
+          initial={answers.pay}
+          submitLabel={index === steps.length - 1 ? text.submit : copy.continue}
+          isValid={(pay) => isAnswered('pay', { ...answers, pay })}
+          onSubmit={(pay) => answer({ pay })}
+        />
+      )}
+      {step === 'partner-pay' && (
+        <Pounds
+          key="partner-pay"
+          question={text.partnerPay}
+          hint={text.partnerPayHint}
+          error={text.errorPartnerPay}
+          initial={answers.partnerPay}
+          submitLabel={text.submit}
+          isValid={(partnerPay) => isAnswered('partner-pay', { ...answers, partnerPay })}
+          onSubmit={(partnerPay) => answer({ partnerPay })}
+        />
       )}
     </>
   )
 }
 
-function Choice<T extends string>(
-  props: FieldProps<T> & { question: string; options: [T, string][] },
-) {
-  const { name, hint, error } = props
+function Tile(props: {
+  label: string
+  selected: boolean
+  onClick: () => void
+  children?: ReactNode
+}) {
   return (
-    <fieldset aria-describedby={describedBy(name, hint, error)}>
-      <legend>{props.question}</legend>
-      <Notes name={name} hint={hint} error={error} />
-      <div className="choices row">
-        {props.options.map(([value, label]) => (
-          <label className="choice" key={value}>
-            <input
-              type="radio"
-              name={name}
-              value={value}
-              checked={props.value === value}
-              onChange={() => props.onChange(value)}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <button type="button" className="tile" aria-pressed={props.selected} onClick={props.onClick}>
+      {props.children && (
+        <svg viewBox="0 0 64 48" aria-hidden="true">
+          {props.children}
+        </svg>
+      )}
+      {props.label}
+    </button>
   )
 }
 
-function Pounds(props: FieldProps<string> & { label: string }) {
-  const { name, hint, error } = props
+function Person({ x, second = false }: { x: number; second?: boolean }) {
   return (
-    <div className="field">
-      <label htmlFor={name}>{props.label}</label>
-      <Notes name={name} hint={hint} error={error} />
+    <g className={second ? 'person second' : 'person'} transform={`translate(${x} 0)`}>
+      <circle cy="13" r="9" />
+      <path d="M-14 46 C-14 18 14 18 14 46Z" />
+    </g>
+  )
+}
+
+function Pounds(props: {
+  question: string
+  hint?: string
+  error: string
+  initial: string
+  submitLabel: string
+  isValid: (value: string) => boolean
+  onSubmit: (value: string) => void
+}) {
+  const [value, setValue] = useState(props.initial)
+  const [showError, setShowError] = useState(false)
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (props.isValid(value)) return props.onSubmit(value)
+    setShowError(true)
+    event.currentTarget.querySelector('input')?.focus()
+  }
+
+  return (
+    <form onSubmit={submit} noValidate autoComplete="off">
+      <PageTitle>{props.question}</PageTitle>
+      {props.hint && <p id="hint">{props.hint}</p>}
+      {showError && (
+        <p className="error" id="error" role="alert">
+          {props.error}
+        </p>
+      )}
       <div className="pounds">
         <span aria-hidden="true">£</span>
         <input
-          id={name}
-          name={name}
+          name="amount"
           type="text"
           inputMode="decimal"
-          value={props.value}
-          onChange={(event) => props.onChange(event.target.value)}
-          aria-invalid={!!error}
-          aria-describedby={describedBy(name, hint, error)}
+          aria-label={props.question}
+          aria-invalid={showError}
+          aria-describedby={showError ? 'error' : props.hint && 'hint'}
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value)
+            setShowError(false)
+          }}
         />
       </div>
-    </div>
+      <button className="button">{props.submitLabel}</button>
+    </form>
   )
 }

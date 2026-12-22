@@ -16,8 +16,8 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <Home /> },
       { path: '/topics', element: <Topics /> },
-      { path: '/tax', element: <Questions /> },
       { path: '/tax/result', element: <Results /> },
+      { path: '/tax/:step', element: <Questions /> },
       { path: '*', element: <NotFound /> },
     ],
   },

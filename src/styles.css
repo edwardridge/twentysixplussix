@@ -1,12 +1,19 @@
-/* Black, white and grey only. Green, orange, red and blue all belong to a side. */
+/* Heather purple and gorse yellow. Green, orange, red and blue all belong to a side. */
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#1b1b1a, #f1f1ef);
-  --muted: light-dark(#5a5a57, #b0b0ab);
-  --page: light-dark(#ffffff, #171716);
-  --panel: light-dark(#f2f2f0, #242423);
-  --line: light-dark(#85857f, #7c7c77);
-  --faint: light-dark(#dcdcd8, #3a3a38);
+  --ink: light-dark(#2b1836, #f5eef8);
+  --muted: light-dark(#64536d, #bfb0c8);
+  --page: light-dark(#fbf8fc, #1e1326);
+  --card: light-dark(#ffffff, #2b1d35);
+  --tint: light-dark(#f1e8f6, #382646);
+  --line: light-dark(#8f7d99, #8d7a99);
+  --faint: light-dark(#e3d8e9, #443152);
+  --heather: light-dark(#6f3f8e, #c49be0);
+  --on-heather: light-dark(#ffffff, #1e1326);
+  --gorse: #f0bf26;
+  --hill-1: light-dark(#e0d0ea, #38264a);
+  --hill-2: light-dark(#b893cd, #553569);
+  --hill-3: light-dark(#6f3f8e, #734891);
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   font-size: 1.125rem;
   line-height: 1.5;
@@ -22,34 +29,31 @@ body {
   margin: 0;
 }
 
-#root {
+.page {
   display: flex;
   flex-direction: column;
   min-height: 100svh;
-  max-width: 42rem;
+}
+
+header,
+main {
+  width: 100%;
+  max-width: 44rem;
   margin: 0 auto;
-  padding: 0 1.25rem;
-}
-
-header {
-  padding: 1.25rem 0;
-}
-
-header a {
-  font-weight: 700;
-  text-decoration: none;
+  padding: 1.25rem;
 }
 
 main {
   flex: 1;
-  padding: 1.5rem 0 4rem;
+  padding-bottom: 2.5rem;
 }
 
-footer {
-  padding: 1.25rem 0 2rem;
-  border-top: 1px solid var(--faint);
-  color: var(--muted);
-  font-size: 0.95rem;
+header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 a {
@@ -63,10 +67,11 @@ a {
 }
 
 h1 {
-  margin: 1.25rem 0 1.5rem;
-  font-size: clamp(2rem, 1.5rem + 2.5vw, 2.75rem);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  margin: 0.75rem 0 1.25rem;
+  font-size: clamp(2.1rem, 1.5rem + 3vw, 3.25rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -87,32 +92,79 @@ small {
 }
 
 .home h1 {
-  margin-top: 0;
-  font-size: clamp(2.5rem, 1.7rem + 4vw, 3.75rem);
-  line-height: 1.05;
+  font-size: clamp(2.6rem, 1.7rem + 4.5vw, 4.25rem);
+  line-height: 1.03;
 }
 
 .intro {
-  font-size: 1.3rem;
+  max-width: 34rem;
+  font-size: 1.25rem;
 }
 
 .privacy {
   margin-top: 1.5rem;
 }
 
-.notes {
-  margin-top: 2.5rem;
+.footnote {
+  margin-top: 2rem;
   color: var(--muted);
+  font-size: 0.95rem;
 }
 
+.back {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+
+.step {
+  margin: 0.5rem 0 0;
+  color: var(--heather);
+  font-weight: 700;
+}
+
+/* Landscape */
+.hills {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 7rem;
+}
+
+.home .hills {
+  height: clamp(8.5rem, 20vw, 14rem);
+  margin-top: -2.5rem;
+}
+
+.home header {
+  position: relative;
+}
+
+.sun,
+.gorse {
+  fill: var(--gorse);
+}
+
+.hill-1 {
+  fill: var(--hill-1);
+}
+
+.hill-2 {
+  fill: var(--hill-2);
+}
+
+.hill-3 {
+  fill: var(--hill-3);
+}
+
+/* Buttons and answers */
 .button {
   display: inline-block;
   margin-top: 1rem;
-  padding: 0.8rem 1.6rem;
+  padding: 0.85rem 1.75rem;
   border: 0;
-  border-radius: 0.5rem;
-  background: var(--ink);
-  color: var(--page);
+  border-radius: 99rem;
+  background: var(--heather);
+  color: var(--on-heather);
   font: inherit;
   font-weight: 700;
   text-decoration: none;
@@ -120,87 +172,114 @@ small {
 }
 
 .button:hover {
-  opacity: 0.85;
+  background: color-mix(in oklab, var(--heather) 88%, var(--ink));
 }
 
 .button.large {
-  padding: 1.1rem 3.5rem;
+  padding: 1.05rem 3.5rem;
   font-size: 1.4rem;
-}
-
-fieldset,
-.field {
-  margin: 2rem 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
-legend,
-.field > label {
-  display: block;
-  padding: 0;
-  font-weight: 700;
 }
 
 .choices {
   display: grid;
   gap: 0.75rem;
-  margin: 0.75rem 0;
+  margin: 1rem 0;
 }
 
-.choices.row {
-  grid-template-columns: 1fr 1fr;
-}
-
-.choice {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+.choice,
+.tile {
+  border: 2px solid var(--faint);
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
   font-weight: 700;
   line-height: 1.3;
   cursor: pointer;
 }
 
-.choice:has(:checked) {
-  background: var(--panel);
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  font-size: 1.25rem;
 }
 
 .choice input {
   flex: none;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.6rem;
+  height: 1.6rem;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--heather);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 6rem;
+  padding: 1.5rem 0.75rem;
+  font-size: 1.2rem;
+}
+
+.tile svg {
+  width: 6.5rem;
+  max-width: 100%;
+}
+
+.choice:hover,
+.tile:hover {
+  border-color: var(--heather);
+}
+
+.choice:has(:checked),
+.tile[aria-pressed='true'] {
+  border-color: var(--heather);
+  background: var(--tint);
+}
+
+.person {
+  fill: var(--heather);
+}
+
+.person.second {
+  fill: var(--gorse);
 }
 
 .pounds {
   display: flex;
-  align-items: center;
-  max-width: 14rem;
-  margin-top: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  align-items: baseline;
+  max-width: 20rem;
+  margin: 1.5rem 0 0.75rem;
+  padding: 0 1.25rem;
+  border: 2px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--card);
+  font-size: 2.25rem;
+  font-weight: 700;
 }
 
 .pounds:focus-within {
-  outline: 3px solid var(--ink);
-  outline-offset: 1px;
-}
-
-.pounds span {
-  padding-left: 1rem;
-  color: var(--muted);
+  border-color: var(--heather);
+  outline: 3px solid var(--heather);
+  outline-offset: 0;
 }
 
 .pounds input {
   width: 100%;
-  padding: 0.8rem 1rem 0.8rem 0.5rem;
+  min-width: 0;
+  padding: 0.6rem 0 0.6rem 0.4rem;
   border: 0;
   outline: 0;
   background: none;
@@ -209,40 +288,64 @@ legend,
 }
 
 .error {
-  display: block;
-  margin: 0.5rem 0;
-  padding-left: 0.75rem;
-  border-left: 4px solid var(--ink);
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--gorse);
+  color: #2b1836;
   font-weight: 700;
 }
 
-.figures {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+/* Result. Both bars are the same colour so neither place looks like the good one. */
+.bars {
   margin: 2rem 0;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+  background: var(--card);
+  border: 2px solid var(--faint);
 }
 
-.figures div {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1.1rem;
-  border-radius: 0.5rem;
-  background: var(--panel);
+.bars figcaption {
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
-.figures dt {
-  line-height: 1.3;
+.bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.5rem 1rem;
+  margin-top: 1.5rem;
+  line-height: 1.25;
 }
 
-.figures dd {
-  margin: 0;
-  font-size: clamp(1.75rem, 1.2rem + 3vw, 2.5rem);
-  font-weight: 700;
+.bar strong {
+  font-size: 1.75rem;
   line-height: 1;
   letter-spacing: -0.02em;
+}
+
+.track {
+  grid-column: 1 / -1;
+  height: 1.25rem;
+}
+
+.track div {
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--heather);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track div {
+    animation: grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 details {
@@ -250,7 +353,7 @@ details {
 }
 
 details:first-of-type {
-  margin-top: 2.5rem;
+  margin-top: 2rem;
 }
 
 details:last-of-type {
@@ -261,6 +364,10 @@ summary {
   padding: 1rem 0;
   font-weight: 700;
   cursor: pointer;
+}
+
+summary::marker {
+  color: var(--heather);
 }
 
 details ul {
@@ -307,9 +414,4 @@ td {
 
 .total > * {
   font-weight: 700;
-}
-
-.after {
-  margin-top: 2rem;
-  color: var(--muted);
 }

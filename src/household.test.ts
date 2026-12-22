@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { noAnswers } from './answers.ts'
-import { parsePounds, readHousehold } from './household.ts'
+import { noAnswers, type Answers } from './answers.ts'
+import { parsePounds, readHousehold, stepsFor } from './household.ts'
 
 describe('parsePounds', () => {
   it.each([
@@ -15,20 +15,35 @@ describe('parsePounds', () => {
 })
 
 describe('readHousehold', () => {
-  it('asks for everything that is missing', () => {
-    expect(Object.keys(readHousehold(noAnswers).errors!)).toEqual(['household', 'pay'])
-    const couple = readHousehold({ ...noAnswers, household: 'couple' })
-    expect(Object.keys(couple.errors!).sort()).toEqual(['married', 'partnerPay', 'pay'])
+  const couple: Answers = {
+    topics: [],
+    household: 'couple',
+    married: 'yes',
+    pay: '30000',
+    partnerPay: '0',
+  }
+
+  it('needs every question answered', () => {
+    expect(readHousehold(noAnswers)).toBeNull()
+    expect(readHousehold({ ...couple, married: '' })).toBeNull()
+    expect(readHousehold({ ...couple, partnerPay: '' })).toBeNull()
+    expect(readHousehold({ ...couple, pay: '0' })).toBeNull()
+  })
+
+  it('asks single people fewer questions', () => {
+    expect(stepsFor({ ...noAnswers, household: 'single' })).toEqual(['who', 'pay'])
+    expect(stepsFor(couple)).toEqual(['who', 'married', 'pay', 'partner-pay'])
   })
 
   it('ignores partner answers left over after switching to single', () => {
-    const answers = { ...noAnswers, household: 'single' as const, pay: '30000', partnerPay: 'x' }
-    expect(readHousehold(answers).household).toEqual({ kind: 'single', pay: 30_000 })
+    expect(readHousehold({ ...couple, household: 'single', partnerPay: 'x' })).toEqual({
+      kind: 'single',
+      pay: 30_000,
+    })
   })
 
   it('accepts a partner with no pay', () => {
-    const answers = { topics: [], household: 'couple', married: 'yes', pay: '30000', partnerPay: '0' } as const
-    expect(readHousehold({ ...answers, topics: [] }).household).toEqual({
+    expect(readHousehold(couple)).toEqual({
       kind: 'couple',
       married: true,
       pay: 30_000,

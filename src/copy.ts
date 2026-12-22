@@ -9,7 +9,7 @@ export const copy = {
   home: {
     title: 'What would a united Ireland cost you, or save you?',
     intro:
-      'Tell us about yourself. We compare what you pay in Northern Ireland now with what you would pay under the Republic of Ireland’s rules.',
+      'Compare what you pay in Northern Ireland now with what you would pay under the Republic of Ireland’s rules.',
     start: 'Start',
     guide: 'This is a guide, not a forecast. If a united Ireland happened, the rules could change.',
     neutral: 'We are not for or against a united Ireland.',
@@ -24,22 +24,20 @@ export const copy = {
   },
 
   questions: {
-    title: 'Your pay',
+    step: (step: number, total: number) => `Question ${step} of ${total}`,
     covers:
       'This covers employees under 66 whose only income is their wages. It doesn’t cover self-employment, pensions or benefits yet.',
-    household: 'Who should we include?',
+    household: 'Who is this for?',
     single: 'Just me',
     couple: 'Me and my partner',
     married: 'Are you married or in a civil partnership?',
     marriedHint: 'It affects your tax in both places.',
     yes: 'Yes',
     no: 'No',
-    pay: 'Your yearly pay before tax',
-    partnerPay: 'Your partner’s yearly pay before tax',
+    pay: 'What are you paid a year, before tax?',
+    partnerPay: 'What is your partner paid a year, before tax?',
     partnerPayHint: 'Enter 0 if they don’t have a job.',
     submit: 'See the comparison',
-    errorHousehold: 'Choose who to include',
-    errorMarried: 'Choose yes or no',
     errorPay: 'Enter your yearly pay in pounds, like 28000',
     errorPartnerPay: 'Enter their yearly pay in pounds, like 28000, or 0',
   },
@@ -51,10 +49,13 @@ export const copy = {
     moreCouple: (amount: string) => `Together you would pay about ${amount} more tax a year`,
     lessCouple: (amount: string) => `Together you would pay about ${amount} less tax a year`,
     sameCouple: 'Together you would pay about the same tax',
+    monthly: (amount: string) => `That is about ${amount} a month.`,
+    chart: 'Tax and social insurance you would pay a year',
+    chartCouple: 'Tax and social insurance you would both pay a year',
     now: 'Northern Ireland now',
     united: 'United Ireland, on the Republic’s current rules',
     limits:
-      'This is only the tax and social insurance taken from wages. It leaves out prices, healthcare and everything else.',
+      'This only covers what is taken from wages. It leaves out prices, healthcare and everything else.',
 
     breakdown: 'How we got these figures',
     ukYear: 'Northern Ireland, 2026/27',
