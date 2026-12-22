@@ -1,6 +1,6 @@
 # North South Compare
 
-Compares what someone pays in Northern Ireland now with what they would pay under the Republic of Ireland's current rules. The first topic is tax on wages.
+Compares what someone pays in Northern Ireland now with what they would pay under the Republic of Ireland's current rules. The topics so far are tax on wages and healthcare.
 
 ## Run it
 
@@ -9,7 +9,7 @@ Needs Node 22.19 or later.
 ```sh
 npm install
 npm run dev        # local site
-npm test           # tax and form tests
+npm test
 npm run typecheck
 npm run copy       # print all site text, to read through or paste into Pangram
 ```
@@ -18,11 +18,13 @@ npm run copy       # print all site text, to read through or paste into Pangram
 
 - `src/copy.ts`: all the site's text and source links
 - `src/tax/uk.ts` and `src/tax/ireland.ts`: rates and rules
-- `src/tax/compare.ts`: the comparison and the exchange rate
+- `src/tax/compare.ts`: the tax comparison and the exchange rate
+- `src/health/compare.ts`: healthcare charges and card income limits
+- `src/steps.ts`: which questions are asked, and when
 - `src/pages/Topics.tsx`: the topic list
 - `src/pages/Questions.tsx`: the questions, one per page
 
-Rates cover UK tax year 2026/27 and Irish tax year 2027. When you update them, update the tests, `copy.ts` and the source links too.
+Rates cover UK tax year 2026/27 and Irish tax year 2027. Healthcare charges are the latest published in December 2026. When you update any of them, update the tests, `copy.ts` and the source links too.
 
 ## Rules for the site
 

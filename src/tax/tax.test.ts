@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compare } from './compare.ts'
+import { compareTax } from './compare.ts'
 import * as ie from './ireland.ts'
 import * as uk from './uk.ts'
 
@@ -67,21 +67,20 @@ describe('Republic of Ireland 2027', () => {
   })
 })
 
-describe('compare', () => {
+describe('compareTax', () => {
   it('adds up and converts to pounds', () => {
-    const r = compare({ kind: 'single', pay: 35_000 })
+    const r = compareTax({ kind: 'single', pay: 35_000 })
     expect(r.payEur).toBe(41_795)
     expect(r.uk.total).toBe(6_280)
     // 4,109 income tax + 770.67 USC + 1,833.74 PRSI
     expect(r.ie.total.eur).toBeGreaterThanOrEqual(6_712)
     expect(r.ie.total.eur).toBeLessThanOrEqual(6_715)
-    expect(r.headline.difference).toBe(r.headline.united - r.headline.now)
   })
 
   it('treats an unmarried couple as two single people', () => {
-    const both = compare({ kind: 'couple', married: false, pay: 40_000, partnerPay: 25_000 })
-    const a = compare({ kind: 'single', pay: 40_000 })
-    const b = compare({ kind: 'single', pay: 25_000 })
+    const both = compareTax({ kind: 'couple', married: false, pay: 40_000, partnerPay: 25_000 })
+    const a = compareTax({ kind: 'single', pay: 40_000 })
+    const b = compareTax({ kind: 'single', pay: 25_000 })
     expect(Math.abs(both.ie.total.eur - a.ie.total.eur - b.ie.total.eur)).toBeLessThanOrEqual(3)
     expect(Math.abs(both.uk.total - a.uk.total - b.uk.total)).toBeLessThanOrEqual(2)
   })

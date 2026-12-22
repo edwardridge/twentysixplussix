@@ -1,11 +1,13 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useAnswers } from '../answers.ts'
+import { useAnswers, type Topic } from '../answers.ts'
 import { copy } from '../copy.ts'
 import { PageTitle } from '../PageTitle.tsx'
 
-// Add new topics here. `path` is the topic's first question page.
-const topics = [{ id: 'tax', label: copy.topics.tax, hint: copy.topics.taxHint, path: '/tax/who' }]
+const topics: { id: Topic; label: string; hint: string }[] = [
+  { id: 'tax', label: copy.topics.tax, hint: copy.topics.taxHint },
+  { id: 'health', label: copy.topics.health, hint: copy.topics.healthHint },
+]
 
 export function Topics() {
   const { answers, update } = useAnswers()
@@ -14,14 +16,16 @@ export function Topics() {
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
-    const first = topics.find((topic) => answers.topics.includes(topic.id))
-    if (first) navigate(first.path)
+    if (answers.topics.length > 0) navigate('/questions/who')
     else setError(true)
   }
 
-  function toggle(id: string, checked: boolean) {
-    const others = answers.topics.filter((topic) => topic !== id)
-    update({ topics: checked ? [...others, id] : others })
+  function toggle(id: Topic, checked: boolean) {
+    // Filtering the full list keeps topics in page order, whatever order they were ticked in.
+    const chosen = topics.filter((topic) =>
+      topic.id === id ? checked : answers.topics.includes(topic.id),
+    )
+    update({ topics: chosen.map((topic) => topic.id) })
     setError(false)
   }
 
@@ -29,6 +33,7 @@ export function Topics() {
     <form onSubmit={submit} noValidate>
       <Link className="back" to="/">{copy.back}</Link>
       <PageTitle>{copy.topics.title}</PageTitle>
+      <p>{copy.topics.hint}</p>
       {error && (
         <p className="error" role="alert">
           {copy.topics.error}

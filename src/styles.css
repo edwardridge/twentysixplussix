@@ -247,7 +247,7 @@ small {
   fill: color-mix(in oklab, var(--blue) 45%, var(--card));
 }
 
-.pounds {
+.number {
   display: flex;
   align-items: baseline;
   max-width: 20rem;
@@ -260,13 +260,13 @@ small {
   font-weight: 700;
 }
 
-.pounds:focus-within {
+.number:focus-within {
   border-color: var(--blue);
   outline: 3px solid var(--blue);
   outline-offset: 0;
 }
 
-.pounds input {
+.number input {
   width: 100%;
   min-width: 0;
   padding: 0.6rem 0 0.6rem 0.4rem;
@@ -404,4 +404,32 @@ td {
 
 .total > * {
   font-weight: 700;
+}
+
+.number.short {
+  max-width: 9rem;
+}
+
+h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.by-topic {
+  margin: 0 0 1.5rem;
+}
+
+.by-topic div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--faint);
+}
+
+.by-topic dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
 }

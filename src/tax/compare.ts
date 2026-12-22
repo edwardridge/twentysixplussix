@@ -6,16 +6,15 @@ import { ukDeductions } from './uk.ts'
 export const GBP_PER_EUR = 0.83743
 
 const toEur = (gbp: number) => gbp / GBP_PER_EUR
-const toNearestTen = (n: number) => Math.round(n / 10) * 10
 
-export function compare(h: Household) {
-  const inEuro: Household =
-    h.kind === 'single'
-      ? { ...h, pay: toEur(h.pay) }
-      : { ...h, pay: toEur(h.pay), partnerPay: toEur(h.partnerPay) }
+export const toEuro = (h: Household): Household =>
+  h.kind === 'single'
+    ? { ...h, pay: toEur(h.pay) }
+    : { ...h, pay: toEur(h.pay), partnerPay: toEur(h.partnerPay) }
 
+export function compareTax(h: Household) {
   const uk = ukDeductions(h)
-  const ie = irelandDeductions(inEuro)
+  const ie = irelandDeductions(toEuro(h))
 
   const ukLines = {
     incomeTax: Math.round(uk.incomeTax),
@@ -30,8 +29,6 @@ export function compare(h: Household) {
     eur: ieLines.incomeTax.eur + ieLines.usc.eur + ieLines.prsi.eur,
     gbp: ieLines.incomeTax.gbp + ieLines.usc.gbp + ieLines.prsi.gbp,
   }
-  const now = toNearestTen(ukTotal)
-  const united = toNearestTen(ieTotal.gbp)
   const pay = h.kind === 'single' ? h.pay : h.pay + h.partnerPay
 
   return {
@@ -39,8 +36,5 @@ export function compare(h: Household) {
     payEur: Math.round(toEur(pay)),
     uk: { ...ukLines, total: ukTotal },
     ie: { ...ieLines, total: ieTotal },
-    headline: { now, united, difference: united - now },
   }
 }
-
-export type Comparison = ReturnType<typeof compare>

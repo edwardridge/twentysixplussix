@@ -1,9 +1,11 @@
 import { Link, Navigate } from 'react-router'
-import { useAnswers } from '../answers.ts'
+import { useAnswers, type Topic } from '../answers.ts'
 import { copy, sources } from '../copy.ts'
-import { readHousehold } from '../household.ts'
+import { headlineFor, type TopicTotal } from '../headline.ts'
+import { compareHealth } from '../health/compare.ts'
 import { PageTitle } from '../PageTitle.tsx'
-import { compare } from '../tax/compare.ts'
+import { readAnswers } from '../steps.ts'
+import { compareTax } from '../tax/compare.ts'
 
 const text = copy.results
 
@@ -20,77 +22,87 @@ const eur = money('EUR')
 
 export function Results() {
   const { answers } = useAnswers()
-  const household = readHousehold(answers)
+  const given = readAnswers(answers)
   // Answers aren't kept, so a refresh here has nothing to show.
-  if (!household) return <Navigate to="/" replace />
+  if (!given) return <Navigate to="/" replace />
 
-  const { headline, uk, ie, payGbp, payEur } = compare(household)
-  const couple = household.kind === 'couple'
-  const amount = gbp(Math.abs(headline.difference))
-  const monthly = Math.round(Math.abs(headline.difference) / 12 / 5) * 5
+  const { topics } = answers
+  const { household, needs } = given
+  const who = household.kind
+  const tax = compareTax(household)
+  const health = compareHealth(household, needs)
+  const showHealth = topics.includes('health')
+
+  const totals: Record<Topic, TopicTotal> = {
+    tax: { now: tax.uk.total, united: tax.ie.total.gbp, isUpperLimit: false },
+    health: { now: 0, united: health.total.gbp, isUpperLimit: health.isUpperLimit },
+  }
+  const headline = headlineFor(topics.map((topic) => totals[topic]))
+  const monthly = Math.round(headline.amount / 12 / 5) * 5
   const longest = Math.max(headline.now, headline.united)
-  const title =
-    headline.difference > 0
-      ? (couple ? text.moreCouple : text.more)(amount)
-      : headline.difference < 0
-        ? (couple ? text.lessCouple : text.less)(amount)
-        : couple
-          ? text.sameCouple
-          : text.same
+
+  const assumptions = [
+    ...text.assumptionList.all,
+    ...topics.flatMap((topic) => text.assumptionList[topic]),
+    ...(household.kind === 'couple' && household.married ? text.assumptionList.married : []),
+  ]
 
   return (
     <>
-      <Link className="back" to="/tax/who">{text.change}</Link>
-      <PageTitle>{title}</PageTitle>
-      {monthly > 0 && <p className="intro">{text.monthly(gbp(monthly))}</p>}
+      <Link className="back" to="/questions/who">
+        {text.change}
+      </Link>
+      <PageTitle>
+        {text.headline(headline, who === 'couple', topics, gbp(headline.amount))}
+      </PageTitle>
+      {monthly > 0 && <p className="intro">{text.monthly(headline, gbp(monthly))}</p>}
+
       <figure className="bars">
-        <figcaption>{couple ? text.chartCouple : text.chart}</figcaption>
+        <figcaption>{text.chart[who]}</figcaption>
         <Bar label={text.now} amount={headline.now} longest={longest} />
         <Bar label={text.united} amount={headline.united} longest={longest} />
       </figure>
-      <p>{text.limits}</p>
+
+      {topics.length > 1 && (
+        <section>
+          <h2>{text.byTopic}</h2>
+          <dl className="by-topic">
+            {topics.map((topic) => {
+              const one = headlineFor([totals[topic]])
+              return (
+                <div key={topic}>
+                  <dt>{copy.topics[topic]}</dt>
+                  <dd>{text.topicLine(one, gbp(one.amount))}</dd>
+                </div>
+              )
+            })}
+          </dl>
+        </section>
+      )}
+
+      {showHealth && health.card && <p>{text.cards[health.card][who]}</p>}
+      {showHealth && health.isUpperLimit && <p>{text.medicinesNote}</p>}
+      <p>{topics.map((topic) => text.limits[topic]).join(' ')}</p>
 
       <details>
         <summary>{text.breakdown}</summary>
-        <Table
-          caption={text.ukYear}
-          columns={[text.pounds]}
-          rows={[
-            [text.pay, gbp(payGbp)],
-            [text.incomeTax, gbp(uk.incomeTax)],
-            [text.nationalInsurance, gbp(uk.nationalInsurance)],
-            [text.total, gbp(uk.total)],
-            [text.takeHome, gbp(payGbp - uk.total)],
-          ]}
-        />
-        <Table
-          caption={text.ieYear}
-          columns={[text.euro, text.pounds]}
-          rows={[
-            [text.pay, eur(payEur), gbp(payGbp)],
-            [text.incomeTax, eur(ie.incomeTax.eur), gbp(ie.incomeTax.gbp)],
-            [text.usc, eur(ie.usc.eur), gbp(ie.usc.gbp)],
-            [text.prsi, eur(ie.prsi.eur), gbp(ie.prsi.gbp)],
-            [text.total, eur(ie.total.eur), gbp(ie.total.gbp)],
-            [text.takeHome, eur(payEur - ie.total.eur), gbp(payGbp - ie.total.gbp)],
-          ]}
-        />
+        {topics.includes('tax') && <TaxTables {...tax} />}
+        {showHealth && <HealthTable {...health} />}
       </details>
 
       <details>
         <summary>{text.assumptions}</summary>
         <ul>
-          {text.assumptionList.map((item) => (
+          {assumptions.map((item) => (
             <li key={item}>{item}</li>
           ))}
-          {couple && household.married && <li>{text.assumptionsMarried}</li>}
         </ul>
       </details>
 
       <details>
         <summary>{text.sources}</summary>
         <ul>
-          {sources.map(({ name, url }) => (
+          {[...topics.flatMap((topic) => sources[topic]), ...sources.all].map(({ name, url }) => (
             <li key={url}>
               <a href={url}>{name}</a>
             </li>
@@ -99,6 +111,60 @@ export function Results() {
       </details>
 
       <p className="footnote">{copy.home.guide}</p>
+    </>
+  )
+}
+
+function TaxTables({ uk, ie, payGbp, payEur }: ReturnType<typeof compareTax>) {
+  return (
+    <>
+      <Table
+        caption={text.ukTax}
+        columns={[text.pounds]}
+        rows={[
+          [text.pay, gbp(payGbp)],
+          [text.incomeTax, gbp(uk.incomeTax)],
+          [text.nationalInsurance, gbp(uk.nationalInsurance)],
+          [text.totalTax, gbp(uk.total)],
+          [text.takeHome, gbp(payGbp - uk.total)],
+        ]}
+      />
+      <Table
+        caption={text.ieTax}
+        columns={[text.euro, text.pounds]}
+        rows={[
+          [text.pay, eur(payEur), gbp(payGbp)],
+          [text.incomeTax, eur(ie.incomeTax.eur), gbp(ie.incomeTax.gbp)],
+          [text.usc, eur(ie.usc.eur), gbp(ie.usc.gbp)],
+          [text.prsi, eur(ie.prsi.eur), gbp(ie.prsi.gbp)],
+          [text.totalTax, eur(ie.total.eur), gbp(ie.total.gbp)],
+          [text.takeHome, eur(payEur - ie.total.eur), gbp(payGbp - ie.total.gbp)],
+        ]}
+      />
+    </>
+  )
+}
+
+function HealthTable({ lines, total }: ReturnType<typeof compareHealth>) {
+  const row = (label: string, line: { eur: number; gbp: number }): [string, string, string] => [
+    label,
+    eur(line.eur),
+    gbp(line.gbp),
+  ]
+  return (
+    <>
+      <Table
+        caption={text.ieHealth}
+        columns={[text.euro, text.pounds]}
+        rows={[
+          row(text.gpVisits, lines.gp),
+          row(text.medicines, lines.medicines),
+          row(text.emergency, lines.emergency),
+          row(text.insurance, lines.insurance),
+          row(text.totalHealth, total),
+        ]}
+      />
+      <p>{text.ukHealth}</p>
     </>
   )
 }
@@ -131,7 +197,10 @@ function Table(props: { caption: string; columns: string[]; rows: [string, ...st
       </thead>
       <tbody>
         {props.rows.map(([label, ...cells]) => (
-          <tr key={label} className={label === text.total ? 'total' : undefined}>
+          <tr
+            key={label}
+            className={label === text.totalTax || label === text.totalHealth ? 'total' : undefined}
+          >
             <th scope="row">{label}</th>
             {cells.map((cell, index) => (
               <td key={index}>{cell}</td>
