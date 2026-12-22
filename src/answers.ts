@@ -1,18 +1,40 @@
 import { useOutletContext } from 'react-router'
+import type { CarAge } from './topics/simple.ts'
 
-export type Topic = 'tax' | 'health'
+/** Every topic, in the order it appears on the site. */
+export const allTopics = [
+  'tax',
+  'health',
+  'property',
+  'car',
+  'tv',
+  'students',
+  'children',
+  'pension',
+] as const
+export type Topic = (typeof allTopics)[number]
+
+type YesNo = '' | 'yes' | 'no'
 
 /** What the visitor has entered. Held in memory only: never saved, never put in the URL. */
 export type Answers = {
   topics: Topic[]
   household: '' | 'single' | 'couple'
-  married: '' | 'yes' | 'no'
+  married: YesNo
   pay: string
   partnerPay: string
   gpVisits: string
-  medicines: '' | 'yes' | 'no'
+  medicines: YesNo
   emergencyVisits: string
-  insurance: '' | 'yes' | 'no'
+  insurance: YesNo
+  ratesBill: string
+  homeValue: string
+  carAge: '' | CarAge
+  carCo2: string
+  students: string
+  children: string
+  pensionYears: string
+  partnerPensionYears: string
 }
 
 export const noAnswers: Answers = {
@@ -25,6 +47,14 @@ export const noAnswers: Answers = {
   medicines: '',
   emergencyVisits: '',
   insurance: '',
+  ratesBill: '',
+  homeValue: '',
+  carAge: '',
+  carCo2: '',
+  students: '',
+  children: '',
+  pensionYears: '',
+  partnerPensionYears: '',
 }
 
 export type AnswersContext = {

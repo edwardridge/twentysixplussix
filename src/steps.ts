@@ -1,6 +1,4 @@
-import type { Answers } from './answers.ts'
-import type { HealthNeeds } from './health/compare.ts'
-import type { Household } from './tax/types.ts'
+import type { Answers, Topic } from './answers.ts'
 
 /** Reads "28000", "28,000" or "£28,000.50". Returns null for anything else. */
 export function parsePounds(text: string): number | null {
@@ -8,10 +6,10 @@ export function parsePounds(text: string): number | null {
   return /^\d{1,8}(\.\d{1,2})?$/.test(cleaned) ? Number(cleaned) : null
 }
 
-/** Reads a whole number up to 999. */
-export function parseCount(text: string): number | null {
+/** Reads a whole number from 0 to `max`. */
+export function parseCount(text: string, max = 999): number | null {
   const cleaned = text.trim()
-  return /^\d{1,3}$/.test(cleaned) ? Number(cleaned) : null
+  return /^\d{1,3}$/.test(cleaned) && Number(cleaned) <= max ? Number(cleaned) : null
 }
 
 export type Step =
@@ -23,12 +21,37 @@ export type Step =
   | 'medicines'
   | 'emergency'
   | 'insurance'
+  | 'rates'
+  | 'home-value'
+  | 'car-age'
+  | 'car-co2'
+  | 'students'
+  | 'children'
+  | 'pension'
+  | 'partner-pension'
 
-/** The questions to ask, in order. Healthcare needs pay too, because it decides who gets a card. */
+/** The questions to ask, in order. Only includes what the chosen topics need. */
 export function stepsFor(a: Answers): Step[] {
-  const steps: Step[] =
-    a.household === 'couple' ? ['who', 'married', 'pay', 'partner-pay'] : ['who', 'pay']
-  if (a.topics.includes('health')) steps.push('gp', 'medicines', 'emergency', 'insurance')
+  const chose = (...topics: Topic[]) => topics.some((topic) => a.topics.includes(topic))
+  const couple = a.household === 'couple'
+  const steps: Step[] = []
+
+  if (chose('tax', 'health', 'children', 'pension')) steps.push('who')
+  // Marriage changes tax, and healthcare cards depend on pay after tax.
+  if (couple && chose('tax', 'health')) steps.push('married')
+  if (chose('tax', 'health', 'children')) {
+    steps.push('pay')
+    if (couple) steps.push('partner-pay')
+  }
+  if (chose('health')) steps.push('gp', 'medicines', 'emergency', 'insurance')
+  if (chose('property')) steps.push('rates', 'home-value')
+  if (chose('car')) steps.push('car-age', 'car-co2')
+  if (chose('students')) steps.push('students')
+  if (chose('children')) steps.push('children')
+  if (chose('pension')) {
+    steps.push('pension')
+    if (couple) steps.push('partner-pension')
+  }
   return steps
 }
 
@@ -41,24 +64,21 @@ const answered: Record<Step, (a: Answers) => boolean> = {
   medicines: (a) => a.medicines !== '',
   emergency: (a) => parseCount(a.emergencyVisits) !== null,
   insurance: (a) => a.insurance !== '',
+  rates: (a) => parsePounds(a.ratesBill) !== null,
+  'home-value': (a) => (parsePounds(a.homeValue) ?? 0) > 0,
+  'car-age': (a) => a.carAge !== '',
+  'car-co2': (a) => parseCount(a.carCo2) !== null,
+  students: (a) => parseCount(a.students, 20) !== null,
+  children: (a) => parseCount(a.children, 20) !== null,
+  pension: (a) => parseCount(a.pensionYears, 60) !== null,
+  'partner-pension': (a) => parseCount(a.partnerPensionYears, 60) !== null,
 }
 
 export const isAnswered = (step: Step, a: Answers) => answered[step](a)
 
-/** Returns null until every question has a usable answer. */
-export function readAnswers(a: Answers): { household: Household; needs: HealthNeeds } | null {
-  if (a.topics.length === 0 || !stepsFor(a).every((step) => isAnswered(step, a))) return null
-  const pay = parsePounds(a.pay)!
-  return {
-    household:
-      a.household === 'couple'
-        ? { kind: 'couple', married: a.married === 'yes', pay, partnerPay: parsePounds(a.partnerPay)! }
-        : { kind: 'single', pay },
-    needs: {
-      gpVisits: parseCount(a.gpVisits) ?? 0,
-      emergencyVisits: parseCount(a.emergencyVisits) ?? 0,
-      medicines: a.medicines === 'yes',
-      insurance: a.insurance === 'yes',
-    },
-  }
+/** The page after `step`, or the first page if no step is given. */
+export function pathAfter(step: Step | null, a: Answers): string {
+  const steps = stepsFor(a)
+  const next = steps[step ? steps.indexOf(step) + 1 : 0]
+  return next ? `/questions/${next}` : '/result'
 }

@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useAnswers, type Answers } from '../answers.ts'
 import { copy } from '../copy.ts'
 import { PageTitle } from '../PageTitle.tsx'
-import { isAnswered, stepsFor, type Step } from '../steps.ts'
+import { isAnswered, pathAfter, stepsFor, type Step } from '../steps.ts'
 
 const text = copy.questions
 
@@ -28,7 +28,7 @@ function questionFor(step: Step, answers: Answers): Question {
       return {
         field: 'household',
         title: text.household,
-        footnote: text.covers,
+        footnote: stepsFor(answers).includes('pay') ? text.covers : undefined,
         options: [
           { value: 'single', label: text.single, picture: <Person x={32} /> },
           {
@@ -74,6 +74,64 @@ function questionFor(step: Step, answers: Answers): Question {
       }
     case 'insurance':
       return { field: 'insurance', title: text.insurance, hint: text.insuranceHint, options: yesNo }
+    case 'rates':
+      return {
+        field: 'ratesBill',
+        title: text.rates,
+        hint: text.ratesHint,
+        error: text.ratesError,
+        pounds: true,
+      }
+    case 'home-value':
+      return {
+        field: 'homeValue',
+        title: text.homeValue,
+        hint: text.homeValueHint,
+        error: text.homeValueError,
+        pounds: true,
+      }
+    case 'car-age':
+      return {
+        field: 'carAge',
+        title: text.carAge,
+        hint: text.carAgeHint,
+        options: Object.entries(text.carAges).map(([value, label]) => ({ value, label })),
+      }
+    case 'car-co2':
+      return {
+        field: 'carCo2',
+        title: text.carCo2,
+        hint: text.carCo2Hint,
+        error: text.carCo2Error,
+      }
+    case 'students':
+      return {
+        field: 'students',
+        title: text.students,
+        hint: text.studentsHint,
+        error: text.smallCountError,
+      }
+    case 'children':
+      return {
+        field: 'children',
+        title: text.children,
+        hint: text.childrenHint,
+        error: text.smallCountError,
+      }
+    case 'pension':
+      return {
+        field: 'pensionYears',
+        title: text.pension,
+        hint: text.pensionHint,
+        error: text.pensionError,
+      }
+    case 'partner-pension':
+      return {
+        field: 'partnerPensionYears',
+        title: text.partnerPension,
+        hint: text.pensionHint,
+        error: text.pensionError,
+      }
   }
 }
 
@@ -88,7 +146,7 @@ export function Questions() {
   // Sends people back if they land here without the earlier answers, such as after a refresh.
   if (answers.topics.length === 0) return <Navigate to="/topics" replace />
   if (index < 0 || !steps.slice(0, index).every((earlier) => isAnswered(earlier, answers))) {
-    return <Navigate to="/questions/who" replace />
+    return <Navigate to={pathAfter(null, answers)} replace />
   }
 
   const question = questionFor(step, answers)
@@ -97,8 +155,7 @@ export function Questions() {
   function answer(value: string) {
     update({ [question.field]: value })
     // The new answer can change which questions come next.
-    const next = stepsFor(withAnswer(value))[index + 1]
-    navigate(next ? `/questions/${next}` : '/result')
+    navigate(pathAfter(step, withAnswer(value)))
   }
 
   return (
@@ -106,14 +163,14 @@ export function Questions() {
       <Link className="back" to={index === 0 ? '/topics' : `/questions/${steps[index - 1]}`}>
         {copy.back}
       </Link>
-      {/* The total isn't known until the first question is answered. */}
-      {index > 0 && <p className="step">{text.step(index + 1, steps.length)}</p>}
+      {/* The total depends on who it's for, so it isn't known until that is answered. */}
+      {step !== 'who' && steps.length > 1 && <p className="step">{text.step(index + 1, steps.length)}</p>}
       <PageTitle>{question.title}</PageTitle>
       {question.hint && <p id="hint">{question.hint}</p>}
 
       {'options' in question ? (
         <>
-          <div className="tiles">
+          <div className={question.options.length > 2 ? 'tiles stacked' : 'tiles'}>
             {question.options.map(({ value, label, picture }) => (
               <button
                 key={value}

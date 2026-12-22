@@ -2,6 +2,7 @@
 // Run `npm run copy` to print it as plain text.
 import type { Topic } from './answers.ts'
 import type { Headline } from './headline.ts'
+import type { RowName } from './topics/simple.ts'
 
 /** Wording for one person and for a couple. */
 type Both = { single: string; couple: string }
@@ -15,7 +16,7 @@ export const copy = {
   home: {
     title: 'What would a united Ireland cost you, or save you?',
     intro:
-      'Compare what you pay in Northern Ireland now with what you would pay under the Republic of Ireland’s rules.',
+      'Compare what you pay and get in Northern Ireland now with what you would under the Republic of Ireland’s rules.',
     start: 'Start',
     guide: 'This is a guide, not a forecast. If a united Ireland happened, the rules could change.',
     neutral: 'We are not for or against a united Ireland.',
@@ -25,17 +26,35 @@ export const copy = {
   topics: {
     title: 'What do you want to compare?',
     hint: 'Choose one or more.',
-    tax: 'Tax',
-    taxHint: 'Income tax and social insurance taken from your wages',
-    health: 'Healthcare',
-    healthHint: 'GP visits, prescriptions, A&E and health insurance',
+    pay: 'What you pay',
+    get: 'What you get',
+    names: {
+      tax: 'Tax on wages',
+      health: 'Healthcare',
+      property: 'Property tax',
+      car: 'Car tax',
+      tv: 'TV licence',
+      students: 'Student fees',
+      children: 'Child Benefit',
+      pension: 'State Pension',
+    } satisfies Record<Topic, string>,
+    hints: {
+      tax: 'Income tax and social insurance',
+      health: 'GP visits, prescriptions, A&E and health insurance',
+      property: 'For people who own their home',
+      car: 'For cars first registered since July 2008',
+      tv: 'No questions to answer',
+      students: 'For a first degree',
+      children: 'For parents',
+      pension: 'What you would get when you retire',
+    } satisfies Record<Topic, string>,
     error: 'Choose at least one topic',
   },
 
   questions: {
     step: (step: number, total: number) => `Question ${step} of ${total}`,
     covers:
-      'This covers employees under 66 whose only income is their wages. It doesn’t cover self-employment, pensions or benefits yet.',
+      'This covers employees under 66 whose only income is their wages. It doesn’t cover income from self-employment, pensions or benefits yet.',
     yes: 'Yes',
     no: 'No',
     submit: 'See the comparison',
@@ -67,24 +86,72 @@ export const copy = {
     insurance: 'Would you buy private health insurance?',
     insuranceHint:
       'You don’t need it to use public hospitals in the Republic. About 2.5 million people there have it.',
+
+    rates: 'How much is your rates bill a year?',
+    ratesHint: 'Use the amount after any discount. The average in 2025/26 was £1,239.',
+    ratesError: 'Enter your yearly rates bill in pounds, like 1200',
+    homeValue: 'What is your home worth?',
+    homeValueHint: 'Use what it would sell for today, not the value on your rates bill.',
+    homeValueError: 'Enter what your home is worth in pounds, like 200000',
+
+    carAge: 'When was your car first registered?',
+    carAgeHint: 'If you have more than one car, pick one.',
+    carAges: {
+      '2008': 'July 2008 to March 2017',
+      '2017': 'April 2017 to December 2020',
+      '2021': 'January 2021 or later',
+    },
+    carCo2: 'What are your car’s CO2 emissions?',
+    carCo2Hint: 'The number is in grams per kilometre (g/km) on your V5C logbook. Enter 0 if your car is electric.',
+    carCo2Error: 'Enter a whole number, like 120, or 0',
+
+    students: 'How many students are you comparing fees for?',
+    studentsHint: 'Count people from Northern Ireland doing a first degree there.',
+    children: 'How many children do you have?',
+    childrenHint: 'Count children under 16, and those under 19 who are still at school.',
+    smallCountError: 'Enter a whole number up to 20',
+
+    pension: 'How many years will you have paid National Insurance when you retire?',
+    partnerPension: 'How many years will your partner have paid National Insurance when they retire?',
+    pensionHint: 'Include years with National Insurance credits, such as time spent raising children. You need at least 10 years to get a pension in either place.',
+    pensionError: 'Enter a whole number of years up to 60',
   },
 
   results: {
+    /** Finishes a headline about one topic: "You would pay about £660 less a year in tax". */
+    ending: {
+      tax: 'in tax',
+      health: 'for healthcare',
+      property: 'in property tax and bin charges',
+      car: 'in car tax',
+      tv: 'for a TV licence',
+      students: 'in student fees',
+      children: 'in Child Benefit',
+      pension: 'in State Pension',
+    } satisfies Record<Topic, string>,
     headline(h: Headline, couple: boolean, topics: Topic[], amount: string) {
-      const who = couple ? 'Together you would pay' : 'You would pay'
-      const only = topics.length === 1 ? topics[0] : undefined
-      const tax = only === 'tax' ? ' tax' : ''
-      const health = only === 'health' ? ' for healthcare' : ''
-      if (h.direction === 'same') return `${who} about the same${tax}${health}`
-      return `${who} ${h.precision} ${amount} ${h.direction}${tax} a year${health}`
+      const who = couple ? 'Together you would' : 'You would'
+      const ending = topics.length === 1 ? ` ${copy.results.ending[topics[0]!]}` : ''
+      if (h.kind === 'net') {
+        if (h.direction === 'same') return `${who} be about as well off as now`
+        const change = h.direction === 'more' ? 'better' : 'worse'
+        return `${who} be ${h.precision} ${amount} a year ${change} off`
+      }
+      if (h.direction === 'same') return `${who} ${h.kind} about the same${ending}`
+      return `${who} ${h.kind} ${h.precision} ${amount} ${h.direction} a year${ending}`
     },
-    topicLine: (h: Headline, amount: string) =>
-      h.direction === 'same' ? 'About the same' : `${capital(h.precision)} ${amount} ${h.direction}`,
+    topicLine(h: Headline, amount: string) {
+      const verb = h.kind === 'pay' ? 'Pay' : 'Get'
+      if (h.direction === 'same') return `${verb} about the same`
+      return `${verb} ${h.precision} ${amount} ${h.direction}`
+    },
     monthly: (h: Headline, amount: string) => `That is ${h.precision} ${amount} a month.`,
-    chart: both('What you would pay a year', 'What you would both pay a year'),
+    chart: { pay: 'What you would pay a year', get: 'What you would get a year' },
+    retire: 'When you retire',
+    retireNote: 'We haven’t added this to the figure at the top, because you would get it later.',
     now: 'Northern Ireland now',
     united: 'United Ireland, on the Republic’s current rules',
-    byTopic: 'By topic',
+    byTopic: 'By topic, a year',
 
     cards: {
       gp: both(
@@ -98,10 +165,19 @@ export const copy = {
     },
     medicinesNote:
       'We counted prescriptions at the most a household can be charged. You would pay less if yours cost less.',
+    onlyChosen: 'This only counts the topics you chose. It leaves out everything else, like prices and changes in wages.',
+    general: 'General',
     limits: {
       tax: 'The tax figures only cover what is taken from wages.',
       health: 'The healthcare figures leave out dentists, opticians and care for children.',
-    },
+      property: 'Rates also pay for bin collection. In the Republic you pay a private company for that, so we added it.',
+      car: '',
+      tv: '',
+      students:
+        'Students from Northern Ireland can borrow their fees and pay them back later. In the Republic fees are paid up front, but some families get a grant to cover them.',
+      children: '',
+      pension: 'The pension figures are before tax.',
+    } satisfies Record<Topic, string>,
 
     breakdown: 'How we got these figures',
     ukTax: 'Tax in Northern Ireland, 2026/27',
@@ -123,13 +199,29 @@ export const copy = {
     emergency: 'A&E visits',
     insurance: 'Health insurance',
     totalHealth: 'Total healthcare',
+    total: 'Total',
+    nowShort: 'NI now',
+    unitedEuro: 'Republic, euro',
+    unitedPounds: 'Republic, pounds',
+    rows: {
+      childBenefit: 'Child Benefit',
+      childBenefitCharge: 'Paid back because of high pay',
+      pension: 'Your State Pension',
+      partnerPension: 'Your partner’s State Pension',
+      homeTax: 'Rates, or Local Property Tax',
+      bins: 'Bin collection',
+      carTax: 'Car tax',
+      tvLicence: 'TV licence',
+      studentFees: 'Student fees',
+    } satisfies Record<RowName, string>,
 
     assumptions: 'What we assumed',
     assumptionList: {
       all: [
-        'Your pay stays the same and is converted to euro at €1 = £0.83743. That was the European Central Bank rate on 21 December 2026.',
+        'Pounds and euro are converted at €1 = £0.83743. That was the European Central Bank rate on 21 December 2026.',
       ],
       tax: [
+        'Your pay would stay the same.',
         'You are paid the same amount every week, all year.',
         'You get the standard tax credits and allowances and nothing extra. Pension payments, student loans and credits for children or carers are left out.',
         'The Irish social insurance rate goes from 4.35% to 4.5% on 1 October 2027, as planned.',
@@ -145,6 +237,31 @@ export const copy = {
         'Whether you get a card depends only on your pay. In practice, rent, mortgage and childcare costs can help you qualify on higher pay.',
         'Hospital stays are free for public patients in both places.',
       ],
+      property: [
+        'Local Property Tax is at the standard rate for 2026 to 2030. Councils can raise or lower it.',
+        'Bin collection costs €350 a year. Prices in the Republic usually run from about €270 to €440.',
+      ],
+      car: [
+        'The car isn’t new. The first year’s tax is different in Northern Ireland.',
+        'The car cost less than £40,000, or £50,000 if it is electric. Tax in Northern Ireland is higher for five years on dearer cars.',
+        'We used 2026/27 rates for Northern Ireland and current rates for the Republic.',
+      ],
+      tv: ['A colour TV licence costs £180 in Northern Ireland and €160 in the Republic.'],
+      students: [
+        'Fees are for 2026/27: £4,985 at universities in Northern Ireland and €2,350 in the Republic.',
+        'No grants are counted.',
+      ],
+      children: [
+        'Child Benefit is £27.05 a week for the first child and £17.90 for each other child in Northern Ireland. It is €140 a month for each child in the Republic.',
+        'In Northern Ireland, a parent earning over £60,000 pays some of it back. Over £80,000 they pay back all of it.',
+        'Northern Ireland pays up to age 20 for children still at school or in training. The Republic stops at 19.',
+      ],
+      pension: [
+        'The full pension is £241.30 a week in Northern Ireland for 2026/27, and €309.30 a week in the Republic from January 2027.',
+        'You need 35 years of contributions for the full amount in Northern Ireland, and 40 in the Republic. With fewer years you get a share of it.',
+        'You reached State Pension age after April 2016, or haven’t reached it yet, and were never contracted out of the State Pension.',
+        'The Republic is still changing how it works out pensions. We used the method that will apply to everyone from 2034.',
+      ],
     },
 
     sources: 'Sources',
@@ -155,10 +272,6 @@ export const copy = {
     title: 'Page not found',
     link: 'Go to the start',
   },
-}
-
-function capital(text: string) {
-  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 type Source = { name: string; url: string }
@@ -230,6 +343,79 @@ export const sources: Record<Topic | 'all', Source[]> = {
     {
       name: 'Health Insurance Authority: average price, mid-2026',
       url: 'https://www.hia.ie/sites/default/files/2026-09/Quarter%202%202026%20Market%20Bulletin%20PR.pdf',
+    },
+  ],
+  property: [
+    {
+      name: 'Department of Finance: Regional rate 2026/27',
+      url: 'https://www.finance-ni.gov.uk/news/executive-agrees-regional-rate-202627',
+    },
+    {
+      name: 'Revenue: Local Property Tax bands and rates',
+      url: 'https://www.revenue.ie/en/property/local-property-tax/valuing-your-property/valuation-bands-rates.aspx',
+    },
+    { name: 'Bin Compare: bin collection prices', url: 'https://bincompare.ie/' },
+  ],
+  car: [
+    {
+      name: 'GOV.UK: Rates of vehicle tax, April 2026',
+      url: 'https://assets.publishing.service.gov.uk/media/69a83810dcb774b435560510/v149-rates-of-vehicle-tax-for-cars-motorcycles-light-goods-vehicles-and-private-light-goods-vehicles-april-2026.pdf',
+    },
+    {
+      name: 'Department of Transport: Motor tax rates',
+      url: 'https://assets.gov.ie/static/documents/motor-tax-rates-01-january-2021.pdf',
+    },
+  ],
+  tv: [
+    {
+      name: 'GOV.UK: TV licence fee 2026/27',
+      url: 'https://www.gov.uk/government/news/cost-of-tv-licence-fee-set-for-202627',
+    },
+    {
+      name: 'Citizens Information: TV licences',
+      url: 'https://www.citizensinformation.ie/en/consumer/phone-internet-tv-and-postal-services/tv-licences/',
+    },
+  ],
+  students: [
+    {
+      name: 'Queen’s University Belfast: Tuition fees',
+      url: 'https://www.qub.ac.uk/home/Study/Undergraduate/Fees-and-scholarships/Tuition-fees',
+    },
+    {
+      name: 'Higher Education Authority: Student contribution',
+      url: 'https://hea.ie/funding-governance-performance/funding/student-finance/course-fees/',
+    },
+  ],
+  children: [
+    {
+      name: 'GOV.UK: Child Benefit rates',
+      url: 'https://www.gov.uk/government/publications/rates-and-allowances-tax-credits-child-benefit-and-guardians-allowance/tax-credits-child-benefit-and-guardians-allowance',
+    },
+    {
+      name: 'GOV.UK: High Income Child Benefit Charge',
+      url: 'https://www.gov.uk/government/publications/income-tax-increasing-the-high-income-child-benefit-charge-threshold/the-high-income-child-benefit-charge-threshold',
+    },
+    {
+      name: 'Citizens Information: Child Benefit',
+      url: 'https://www.citizensinformation.ie/en/social-welfare/families-and-children/child-benefit/',
+    },
+  ],
+  pension: [
+    {
+      name: 'nidirect: Understanding and qualifying for new State Pension',
+      url: 'https://www.nidirect.gov.uk/articles/understanding-and-qualifying-new-state-pension',
+    },
+    {
+      name: 'GOV.UK: Benefit and pension rates 2026 to 2027',
+      url: 'https://www.gov.uk/government/publications/benefit-and-pension-rates-2026-to-2027/proposed-benefit-and-pension-rates-2026-to-2027',
+    },
+    {
+      name: 'Department of Social Protection: Budget 2027 rates',
+      url: 'https://www.gov.ie/en/department-of-social-protection/publications/budget-2027/',
+    },
+    {
+      name: 'Department of Social Protection: How to calculate your State Pension',
+      url: 'https://www.gov.ie/en/department-of-social-protection/publications/how-to-calculate-your-state-pension-contributory-rate/',
     },
   ],
 }

@@ -1,12 +1,14 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useAnswers, type Topic } from '../answers.ts'
+import { allTopics, useAnswers, type Topic } from '../answers.ts'
 import { copy } from '../copy.ts'
 import { PageTitle } from '../PageTitle.tsx'
+import { pathAfter } from '../steps.ts'
 
-const topics: { id: Topic; label: string; hint: string }[] = [
-  { id: 'tax', label: copy.topics.tax, hint: copy.topics.taxHint },
-  { id: 'health', label: copy.topics.health, hint: copy.topics.healthHint },
+const received: Topic[] = ['children', 'pension']
+const groups = [
+  { title: copy.topics.pay, topics: allTopics.filter((topic) => !received.includes(topic)) },
+  { title: copy.topics.get, topics: received },
 ]
 
 export function Topics() {
@@ -16,16 +18,17 @@ export function Topics() {
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
-    if (answers.topics.length > 0) navigate('/questions/who')
+    if (answers.topics.length > 0) navigate(pathAfter(null, answers))
     else setError(true)
   }
 
   function toggle(id: Topic, checked: boolean) {
-    // Filtering the full list keeps topics in page order, whatever order they were ticked in.
-    const chosen = topics.filter((topic) =>
-      topic.id === id ? checked : answers.topics.includes(topic.id),
-    )
-    update({ topics: chosen.map((topic) => topic.id) })
+    // Filtering the full list keeps topics in site order, whatever order they were ticked in.
+    update({
+      topics: allTopics.filter((topic) =>
+        topic === id ? checked : answers.topics.includes(topic),
+      ),
+    })
     setError(false)
   }
 
@@ -39,22 +42,27 @@ export function Topics() {
           {copy.topics.error}
         </p>
       )}
-      <div className="choices">
-        {topics.map((topic) => (
-          <label className="choice" key={topic.id}>
-            <input
-              type="checkbox"
-              checked={answers.topics.includes(topic.id)}
-              onChange={(event) => toggle(topic.id, event.target.checked)}
-              aria-describedby={`${topic.id}-hint`}
-            />
-            <span>
-              {topic.label}
-              <small id={`${topic.id}-hint`}>{topic.hint}</small>
-            </span>
-          </label>
-        ))}
-      </div>
+      {groups.map(({ title, topics }) => (
+        <fieldset key={title}>
+          <legend>{title}</legend>
+          <div className="choices">
+            {topics.map((topic) => (
+              <label className="choice" key={topic}>
+                <input
+                  type="checkbox"
+                  checked={answers.topics.includes(topic)}
+                  onChange={(event) => toggle(topic, event.target.checked)}
+                  aria-describedby={`${topic}-hint`}
+                />
+                <span>
+                  {copy.topics.names[topic]}
+                  <small id={`${topic}-hint`}>{copy.topics.hints[topic]}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
       <button className="button">{copy.continue}</button>
     </form>
   )

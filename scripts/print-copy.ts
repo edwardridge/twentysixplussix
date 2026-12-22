@@ -2,20 +2,22 @@
 import { copy } from '../src/copy.ts'
 import type { Headline } from '../src/headline.ts'
 
-const example: Headline = { now: 0, united: 500, amount: 500, direction: 'more', precision: 'about' }
+const example: Headline = { kind: 'pay', amount: 500, direction: 'more', precision: 'about' }
+const { headline, topicLine, monthly } = copy.results
 const examples: Record<string, string[]> = {
   step: [copy.questions.step(2, 6)],
   headline: [
-    copy.results.headline(example, false, ['tax'], '£500'),
-    copy.results.headline({ ...example, direction: 'less' }, true, ['health'], '£500'),
-    copy.results.headline({ ...example, precision: 'up to' }, false, ['tax', 'health'], '£500'),
+    headline(example, false, ['tax'], '£500'),
+    headline({ ...example, direction: 'less' }, true, ['health'], '£500'),
+    headline({ ...example, kind: 'get' }, false, ['children'], '£500'),
+    headline({ ...example, kind: 'net', precision: 'at least' }, false, ['tax', 'children'], '£500'),
   ],
-  topicLine: [copy.results.topicLine(example, '£500')],
-  monthly: [copy.results.monthly(example, '£40')],
+  topicLine: [topicLine(example, '£500')],
+  monthly: [monthly(example, '£40')],
 }
 
 function print(value: unknown, key = ''): void {
-  if (typeof value === 'string') console.log(value)
+  if (typeof value === 'string') value && console.log(value)
   else if (typeof value === 'function') {
     if (!examples[key]) throw new Error(`Add an example for "${key}"`)
     examples[key].forEach((line) => console.log(line))
