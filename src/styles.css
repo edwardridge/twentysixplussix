@@ -1,19 +1,16 @@
-/* Heather purple and gorse yellow. Green, orange, red and blue all belong to a side. */
+/* One blue, used the same way for both places. */
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#2b1836, #f5eef8);
-  --muted: light-dark(#64536d, #bfb0c8);
-  --page: light-dark(#fbf8fc, #1e1326);
-  --card: light-dark(#ffffff, #2b1d35);
-  --tint: light-dark(#f1e8f6, #382646);
-  --line: light-dark(#8f7d99, #8d7a99);
-  --faint: light-dark(#e3d8e9, #443152);
-  --heather: light-dark(#6f3f8e, #c49be0);
-  --on-heather: light-dark(#ffffff, #1e1326);
-  --gorse: #f0bf26;
-  --hill-1: light-dark(#e0d0ea, #38264a);
-  --hill-2: light-dark(#b893cd, #553569);
-  --hill-3: light-dark(#6f3f8e, #734891);
+  --ink: light-dark(#10203a, #eef3fb);
+  --muted: light-dark(#4d5d78, #afbdd3);
+  --page: light-dark(#f5f8fd, #0f1828);
+  --card: light-dark(#ffffff, #1a2639);
+  --tint: light-dark(#e3edfd, #223556);
+  --line: light-dark(#73839d, #7688a5);
+  --faint: light-dark(#d5e0f0, #2e3e58);
+  --blue: light-dark(#1f5fd0, #86b3ff);
+  --on-blue: light-dark(#ffffff, #0f1828);
+  --hero: light-dark(#1f5fd0, #1a4596);
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   font-size: 1.125rem;
   line-height: 1.5;
@@ -33,6 +30,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100svh;
+  overflow-x: clip;
 }
 
 header,
@@ -91,18 +89,44 @@ small {
   font-weight: 400;
 }
 
-.home h1 {
-  font-size: clamp(2.6rem, 1.7rem + 4.5vw, 4.25rem);
-  line-height: 1.03;
-}
-
 .intro {
   max-width: 34rem;
   font-size: 1.25rem;
 }
 
-.privacy {
-  margin-top: 1.5rem;
+.hero {
+  /* Colours the full width of the window while the text stays in the column. */
+  margin: 0 calc(50% - 50vw);
+  padding: clamp(2.5rem, 7vw, 5rem) calc(50vw - 50%) clamp(3rem, 8vw, 5.5rem);
+  background: var(--hero);
+  color: #ffffff;
+}
+
+.hero h1 {
+  margin-top: 0;
+  font-size: clamp(2.6rem, 1.7rem + 4.5vw, 4.25rem);
+  line-height: 1.03;
+}
+
+.hero .button {
+  background: #ffffff;
+  color: #1a4596;
+}
+
+.hero .button:hover {
+  background: #e3edfd;
+}
+
+.hero :focus-visible {
+  outline-color: #ffffff;
+}
+
+.home main {
+  padding-top: 0;
+}
+
+.notes {
+  margin-top: 2rem;
 }
 
 .footnote {
@@ -118,42 +142,8 @@ small {
 
 .step {
   margin: 0.5rem 0 0;
-  color: var(--heather);
+  color: var(--blue);
   font-weight: 700;
-}
-
-/* Landscape */
-.hills {
-  display: block;
-  flex: none;
-  width: 100%;
-  height: 7rem;
-}
-
-.home .hills {
-  height: clamp(8.5rem, 20vw, 14rem);
-  margin-top: -2.5rem;
-}
-
-.home header {
-  position: relative;
-}
-
-.sun,
-.gorse {
-  fill: var(--gorse);
-}
-
-.hill-1 {
-  fill: var(--hill-1);
-}
-
-.hill-2 {
-  fill: var(--hill-2);
-}
-
-.hill-3 {
-  fill: var(--hill-3);
 }
 
 /* Buttons and answers */
@@ -163,8 +153,8 @@ small {
   padding: 0.85rem 1.75rem;
   border: 0;
   border-radius: 99rem;
-  background: var(--heather);
-  color: var(--on-heather);
+  background: var(--blue);
+  color: var(--on-blue);
   font: inherit;
   font-weight: 700;
   text-decoration: none;
@@ -172,7 +162,7 @@ small {
 }
 
 .button:hover {
-  background: color-mix(in oklab, var(--heather) 88%, var(--ink));
+  background: color-mix(in oklab, var(--blue) 88%, var(--ink));
 }
 
 .button.large {
@@ -211,7 +201,7 @@ small {
   width: 1.6rem;
   height: 1.6rem;
   margin: 0;
-  accent-color: var(--heather);
+  accent-color: var(--blue);
 }
 
 .tiles {
@@ -240,21 +230,21 @@ small {
 
 .choice:hover,
 .tile:hover {
-  border-color: var(--heather);
+  border-color: var(--blue);
 }
 
 .choice:has(:checked),
 .tile[aria-pressed='true'] {
-  border-color: var(--heather);
+  border-color: var(--blue);
   background: var(--tint);
 }
 
 .person {
-  fill: var(--heather);
+  fill: var(--blue);
 }
 
 .person.second {
-  fill: var(--gorse);
+  fill: color-mix(in oklab, var(--blue) 45%, var(--card));
 }
 
 .pounds {
@@ -271,8 +261,8 @@ small {
 }
 
 .pounds:focus-within {
-  border-color: var(--heather);
-  outline: 3px solid var(--heather);
+  border-color: var(--blue);
+  outline: 3px solid var(--blue);
   outline-offset: 0;
 }
 
@@ -290,8 +280,8 @@ small {
 .error {
   padding: 0.75rem 1rem;
   border-radius: 0.75rem;
-  background: var(--gorse);
-  color: #2b1836;
+  background: #ffd95a;
+  color: #10203a;
   font-weight: 700;
 }
 
@@ -332,7 +322,7 @@ small {
 .track div {
   height: 100%;
   border-radius: 0 4px 4px 0;
-  background: var(--heather);
+  background: var(--blue);
   transform-origin: left;
 }
 
@@ -367,7 +357,7 @@ summary {
 }
 
 summary::marker {
-  color: var(--heather);
+  color: var(--blue);
 }
 
 details ul {

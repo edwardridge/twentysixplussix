@@ -26,7 +26,7 @@ Rates cover UK tax year 2026/27 and Irish tax year 2027. When you update them, u
 
 ## Rules for the site
 
-- Don't take a side. The colours come from heather and gorse, which grow on both sides of the border. Don't use green, orange, red or blue, and don't use "better" or "worse" styling on results.
+- Don't take a side. Use the site's blue for both places, never one colour each. Don't use green, orange, red or "better" or "worse" styling on results.
 - Say "Northern Ireland", "Republic of Ireland" and "a united Ireland".
 - Keep sentences short. Only explain what people need.
 - Don't store or send answers. `public/_headers` stops the page making network requests with them. If that ever changes, change the privacy text first.

@@ -6,15 +6,18 @@ export function Home() {
   const text = copy.home
   return (
     <>
-      <PageTitle>{text.title}</PageTitle>
-      <p className="intro">{text.intro}</p>
-      <Link className="button large" to="/topics">
-        {text.start}
-      </Link>
-      <p className="privacy">{text.privacy}</p>
-      <p className="footnote">
-        {text.guide} {text.neutral}
-      </p>
+      <div className="hero">
+        <PageTitle>{text.title}</PageTitle>
+        <p className="intro">{text.intro}</p>
+        <Link className="button large" to="/topics">
+          {text.start}
+        </Link>
+      </div>
+      <div className="notes">
+        <p>{text.privacy}</p>
+        <p>{text.guide}</p>
+        <p>{text.neutral}</p>
+      </div>
     </>
   )
 }
