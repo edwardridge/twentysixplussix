@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "north-south-compare",
+  "compatibility_date": "2026-12-01",
+  // Static files only for now. Add "main" and bindings here when the site needs
+  // an API, a database (D1) or agents.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
